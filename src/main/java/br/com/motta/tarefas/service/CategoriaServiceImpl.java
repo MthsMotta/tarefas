@@ -7,13 +7,15 @@ import br.com.motta.tarefas.exception.RecursoNaoEncontradoException;
 import br.com.motta.tarefas.mapper.CategoriaMapper;
 import br.com.motta.tarefas.model.Categoria;
 import br.com.motta.tarefas.repository.CategoriaRepository;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Service
 public class CategoriaServiceImpl implements CategoriaService {
 
-    public final CategoriaRepository categoriaRepository;
+    private final CategoriaRepository categoriaRepository;
 
     public CategoriaServiceImpl(CategoriaRepository categoriaRepository) {
         this.categoriaRepository = categoriaRepository;
@@ -22,10 +24,9 @@ public class CategoriaServiceImpl implements CategoriaService {
 
     @Override
     public CategoriaResponseDTO criar(CategoriaRequestDTO dto) {
-        Categoria categoria = new Categoria();
-        categoria.setNome(dto.nome());
+        Categoria categoria = CategoriaMapper.toEntity(dto);
         Categoria salva = categoriaRepository.save(categoria);
-        return new CategoriaResponseDTO(salva.getId(), salva.getNome());
+        return CategoriaMapper.toDTO(salva);
     }
 
     @Override
@@ -37,14 +38,17 @@ public class CategoriaServiceImpl implements CategoriaService {
     @Override
     @Transactional
     public CategoriaResponseDTO atualizar(Long id, CategoriaRequestDTO dto) {
-        Categoria categoria = categoriaRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada"));
+        Categoria categoria = categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada"));
         categoria.setNome(dto.nome());
         Categoria atualizada = categoriaRepository.save(categoria);
-        return new CategoriaResponseDTO(atualizada.getId(), atualizada.getNome());
+        return CategoriaMapper.toDTO(atualizada);
     }
 
     @Override
     public void excluir(Long id) {
-
+        Categoria categoria = categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada"));
+        categoriaRepository.delete(categoria);
     }
 }
