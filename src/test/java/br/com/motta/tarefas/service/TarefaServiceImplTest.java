@@ -199,11 +199,122 @@ class TarefaServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should update the task successfully")
     void atualizar() {
+        CategoriaRequestDTO categoria = new CategoriaRequestDTO("Categoria Teste");
+        Categoria categoriaSalva = TestDataFactory.criarCategoriaFake(1L, categoria);
+        when(categoriaRepository.findById(1L)).thenReturn(Optional.of(categoriaSalva));
+        TarefaRequestDTO tarefa = new TarefaRequestDTO("Teste",
+                "Teste desc",
+                LocalDate.of(2029, 12, 21),
+                Status.PENDENTE,
+                null);
+        Tarefa tarefaSalva = TestDataFactory.criarTarefaFake(1L, tarefa, null);
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.of(tarefaSalva));
+        when(tarefaRepository.save(any(Tarefa.class))).thenReturn(tarefaSalva);
+        TarefaRequestDTO tarefaAtualizada = new TarefaRequestDTO("Teste Update",
+                "Teste update",
+                LocalDate.of(2027,11,20),
+                Status.EM_ANDAMENTO,
+                categoriaSalva.getId());
+        TarefaResponseDTO resultado = tarefaService.atualizar(1L, tarefaAtualizada);
+        assertThat(resultado.status()).isEqualTo(Status.EM_ANDAMENTO);
+        assertThat(resultado.categoriaNome()).isEqualTo("Categoria Teste");
+        assertThat(resultado.titulo()).isEqualTo("Teste Update");
+        assertThat(resultado.descricao()).isEqualTo("Teste update");
+        assertThat(resultado.prazo()).isEqualTo(LocalDate.of(2027, 11, 20));
     }
 
     @Test
+    @DisplayName("Should throw an exception when task id doesn't exist")
+    void atualizarCase2(){
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.empty());
+        TarefaRequestDTO tarefa = new TarefaRequestDTO("Teste",
+                "Teste desc",
+                LocalDate.of(2029, 12, 21),
+                Status.PENDENTE,
+                null);
+        assertThatExceptionOfType(RecursoNaoEncontradoException.class)
+                .isThrownBy(() -> tarefaService.atualizar(1L, tarefa))
+                .withMessage("Tarefa não encontrada");
+        verify(tarefaRepository, never()).save(any(Tarefa.class));
+    }
+
+    @Test
+    @DisplayName("Should update the task successfully even without a category")
+    void atualizarCase3() {
+        CategoriaRequestDTO categoria = new CategoriaRequestDTO("Categoria Teste");
+        Categoria categoriaSalva = TestDataFactory.criarCategoriaFake(1L, categoria);
+        TarefaRequestDTO tarefa = new TarefaRequestDTO("Teste",
+                "Teste desc",
+                LocalDate.of(2029, 12, 21),
+                Status.PENDENTE,
+                1L);
+        Tarefa tarefaSalva = TestDataFactory.criarTarefaFake(1L, tarefa, categoriaSalva);
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.of(tarefaSalva));
+        when(tarefaRepository.save(any(Tarefa.class))).thenReturn(tarefaSalva);
+        TarefaRequestDTO tarefaAtualizada = new TarefaRequestDTO("Teste Update",
+                "Teste update",
+                LocalDate.of(2027,11,20),
+                Status.EM_ANDAMENTO,
+                null);
+        TarefaResponseDTO resultado = tarefaService.atualizar(1L, tarefaAtualizada);
+        assertThat(resultado.status()).isEqualTo(Status.EM_ANDAMENTO);
+        assertThat(resultado.categoriaNome()).isEqualTo("Sem categoria");
+        assertThat(resultado.titulo()).isEqualTo("Teste Update");
+        assertThat(resultado.descricao()).isEqualTo("Teste update");
+        assertThat(resultado.prazo()).isEqualTo(LocalDate.of(2027, 11, 20));
+    }
+
+    @Test
+    @DisplayName("Should throw an exception when category id doesn't exist on update")
+    void atualizarCase4() {
+        TarefaRequestDTO tarefaOriginal = new TarefaRequestDTO("Teste",
+                "Teste desc",
+                LocalDate.of(2029, 12, 21),
+                Status.PENDENTE,
+                null);
+        Tarefa tarefaSalva = TestDataFactory.criarTarefaFake(1L, tarefaOriginal, null);
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.of(tarefaSalva));
+        when(categoriaRepository.findById(1L)).thenReturn(Optional.empty());
+
+        TarefaRequestDTO tarefaAtualizada = new TarefaRequestDTO("Teste Update",
+                "Teste update",
+                LocalDate.of(2027, 11, 20),
+                Status.EM_ANDAMENTO,
+                1L);
+
+        assertThatExceptionOfType(RecursoNaoEncontradoException.class)
+                .isThrownBy(() -> tarefaService.atualizar(1L, tarefaAtualizada))
+                .withMessage("Categoria não encontrada");
+
+        verify(tarefaRepository, never()).save(any(Tarefa.class));
+    }
+
+    @Test
+    @DisplayName("Should update status successfully")
     void atualizarStatus() {
+        TarefaRequestDTO tarefa = new TarefaRequestDTO("Teste",
+                "Teste desc",
+                LocalDate.of(2029, 12, 21),
+                Status.PENDENTE,
+                null);
+        Tarefa tarefaSalva = TestDataFactory.criarTarefaFake(1L, tarefa, null);
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.of(tarefaSalva));
+        when(tarefaRepository.save(any(Tarefa.class))).thenReturn(tarefaSalva);
+        TarefaResponseDTO resultado =  tarefaService.atualizarStatus(1L, Status.EM_ANDAMENTO);
+        assertThat(resultado.status()).isEqualTo(Status.EM_ANDAMENTO);
+    }
+
+    @Test
+    @DisplayName("Should throw an exception when task id doesn't exist when try to update status")
+    void atualizarStatusCase2() {
+        when(tarefaRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatExceptionOfType(RecursoNaoEncontradoException.class)
+                .isThrownBy(() -> tarefaService.atualizarStatus(1L, Status.EM_ANDAMENTO))
+                .withMessage("Tarefa não encontrada");
+        verify(tarefaRepository, never()).save(any(Tarefa.class));
     }
 
     @Test
@@ -221,6 +332,7 @@ class TarefaServiceImplTest {
     }
 
     @Test
+    @DisplayName("Should throw an exception when task if doesn't exist when try to delete")
     void excluirCase2() {
         when(tarefaRepository.findById(1L)).thenReturn(Optional.empty());
         assertThatExceptionOfType(RecursoNaoEncontradoException.class).isThrownBy(
