@@ -75,21 +75,21 @@ DATABASE_ROOT_PASSWORD=root
 
 Crie também o arquivo `src/main/resources/application.properties`, usando o `application.properties.example` como referência.
 
-> **Nota:** o Spring Boot não lê arquivos `.env` nativamente. Ao rodar a aplicação pela IDE, é necessário configurar essas mesmas variáveis na *Run Configuration* (em IntelliJ: Edit Configurations → Environment Variables), replicando os valores do `.env`. O Docker Compose, por outro lado, lê o `.env` automaticamente.
+> **Nota:** o `.env` é lido automaticamente pelo Docker Compose, tanto para configurar o MySQL quanto para injetar as variáveis de conexão na aplicação.
 
-### 3. Subir o banco de dados com Docker
+### 3. Subir o banco de dados e a aplicação com Docker Compose
+
 ```bash
-docker-compose up -d
+docker-compose up -d --build
 ```
 
-Isso sobe um container MySQL na porta `3307` (mapeada para evitar conflito com instalações locais de MySQL na porta padrão 3306).
-
-### 4. Rodar a aplicação
-Execute a classe `TarefasApplication` pela IDE, garantindo que as variáveis de ambiente do passo 2 estejam configuradas na Run Configuration.
+Esse comando sobe dois containers: o banco de dados MySQL (porta `3307`, mapeada para evitar conflito com instalações locais na porta padrão 3306) e a aplicação Spring Boot (porta `8080`), já conectados entre si pela rede interna do Compose. O `--build` garante que a imagem da aplicação seja construída a partir do Dockerfile local.
 
 A aplicação sobe em `http://localhost:8080`.
 
-### 5. Acessar a documentação da API
+> **Rodando a aplicação pela IDE (modo desenvolvimento):** caso prefira rodar e depurar a aplicação diretamente pela IDE em vez de pelo Compose, comente ou remova o serviço `app` do `docker-compose.yml`, suba apenas o `mysql`, e configure as mesmas variáveis do `.env` na *Run Configuration* da IDE (em IntelliJ: Edit Configurations → Environment Variables) — o Spring Boot não lê arquivos `.env` nativamente.
+
+### 4. Acessar a documentação da API
 ```
 http://localhost:8080/swagger-ui/index.html
 ```
